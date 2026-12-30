@@ -157,8 +157,7 @@ corners = {(0, 0), (0, 48), (48, 0), (48, 48)}
 opens = {p for p in border if f[p[1]][p[0]] != "#" and p not in corners}
 sys.exit(0 if len(opens) == 1 else 1)
 PY
-printf 'clear 0 0 49 49 cover\nbuilding 2 2 30 20 shape=L walls=brick_wall\npartition 10 2 10 20 walls=brick_wall\npartition 2 10 30 10 walls=brick_wall\ndress 3 3 29 19 crate:20@wall barrel:15@any table:6@center bed:8@wall\nbuilding 2 24 30 46 shape=cross walls=stone_wall\nfence_line_dummy\nspawn 40 40\n' > "$TMP/g2.txt"
-sed -i '/fence_line_dummy/d' "$TMP/g2.txt"
+printf 'clear 0 0 49 49 cover\nbuilding 2 2 30 20 shape=L walls=brick_wall\npartition 10 2 10 20 walls=brick_wall\npartition 2 10 30 10 walls=brick_wall\ndress 3 3 29 19 crate:20@wall barrel:15@any table:6@center bed:8@wall\nbuilding 2 24 30 46 shape=cross walls=stone_wall\nspawn 40 40\n' > "$TMP/g2.txt"
 $BIN --region "$TMP/none.txt" --apply "$TMP/g2.txt" --out "$TMP/g2.o" 2>"$TMP/g2e.txt"
 $BIN --region "$TMP/g2.o" --validate | grep -q " 0 unreachable entities" && ok "shaped building + partitions + heavy dressing: everything reachable" || bad "shapes/partition/dress connectivity"
 printf 'rect 0 0 49 49 dirt\noutline 10 10 30 30 stone_wall\noutline 34 34 45 45 hedge\nrect 0 20 49 21 deep_water\nspawn 2 2\nconnect\n' > "$TMP/g6.txt"

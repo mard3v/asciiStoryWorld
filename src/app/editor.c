@@ -344,6 +344,19 @@ static const char *from_name(int from)
     return from == TERRAIN_ANY ? "any" : from == TERRAIN_NONE ? "none" : TERRAIN_DEFS[from].id;
 }
 
+/* ERASE_* mask of the layers that have something in the rectangle. */
+static unsigned rect_contents(const Region *r, int x0, int y0, int x1, int y1)
+{
+    unsigned m = 0;
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+            if (r->cover[y][x] != TERRAIN_NONE) m |= ERASE_COVER;
+            if (r->feature[y][x] != TERRAIN_NONE) m |= ERASE_FEATURE;
+            if (region_entity_at(r, x, y) >= 0) m |= ERASE_ENTITY;
+        }
+    return m;
+}
+
 /* Apply the current brush (or the eraser) to the selection, as an edit command. */
 static void sel_apply(App *a, bool erase)
 {
@@ -353,6 +366,13 @@ static void sel_apply(App *a, bool erase)
     sel_rect(e, &x0, &y0, &x1, &y1);
     char cmd[256];
     if (erase) {
+        unsigned found = rect_contents(a->region, x0, y0, x1, y1);
+        if (!(found & e->erase_mask)) { /* nothing on the chosen layers: say which one to turn on */
+            const char *layer = (found & ERASE_ENTITY) ? "entity" : (found & ERASE_FEATURE) ? "feature" : "cover";
+            if (found) app_set_status(a, true, "Nothing erased. Turn on '%s' in the x: row to erase what is here.", layer);
+            else app_set_status(a, true, "Nothing to erase in the selection.");
+            return;
+        }
         char m[64] = "";
         if (e->erase_mask & ERASE_COVER) strcat(m, "cover,");
         if (e->erase_mask & ERASE_FEATURE) strcat(m, "feature,");
@@ -513,7 +533,7 @@ void editor_handle_event(App *a, const SDL_Event *ev)
         if (e->console_open) { handle_console_key(a, &ev->key); break; }
         SDL_Keycode key = ev->key.keysym.sym;
         if (tools_key(a, key)) break;
-        bool ctrl = (ev->key.keysym.mod & KMOD_CTRL) != 0;
+        bool ctrl = (ev->key.keysym.mod & (KMOD_CTRL | KMOD_GUI)) != 0; /* GUI = Cmd on macOS */
         if (key != SDLK_ESCAPE) e->confirm_quit = false;
         if (ctrl && key == SDLK_s) save_region(a);
         else if (ctrl && key == SDLK_z) undo_pop(a);
@@ -526,7 +546,10 @@ void editor_handle_event(App *a, const SDL_Event *ev)
         else if (key == SDLK_e) toggle_layer(a, SHOW_ENTITIES, "Entity");
         else if (key == SDLK_x) select_entry(e, PAL_ERASER, 0);
         else if (key == SDLK_r) select_entry(e, PAL_SELECT, 0);
-        else if (key == SDLK_DELETE && e->has_sel) sel_apply(a, true);
+        else if (key == SDLK_DELETE || key == SDLK_BACKSPACE) { /* Mac delete key = Backspace */
+            if (e->has_sel) sel_apply(a, true);
+            else app_set_status(a, true, "Nothing selected. Press R and drag a box first.");
+        }
         else if ((key == SDLK_a && !ctrl) && e->has_sel) sel_apply(a, false);
         else if (key == SDLK_n) toggle_noise(e);
         else if (key == SDLK_t) toggle_tools(e);

@@ -1,5 +1,5 @@
 # asciiGame — build with `make`, run with `./run.sh`
-# Requires: a C11 compiler and SDL2 development files (libsdl2-dev).
+# Requires: a C11 compiler and SDL2 development files (Debian/Ubuntu: libsdl2-dev, macOS: brew install sdl2).
 
 CC      ?= cc
 SDL_CFLAGS := $(shell sdl2-config --cflags 2>/dev/null || pkg-config --cflags sdl2)
